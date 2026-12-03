@@ -1,0 +1,2 @@
+Checks: '-*,clang-analyzer-*,bugprone-*,-bugprone-narrowing-conversions,-bugprone-easily-swappable-parameters'
+WarningsAsErrors: 'clang-analyzer-*,bugprone-*'

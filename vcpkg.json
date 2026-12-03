@@ -1,0 +1,19 @@
+{
+  "name": "alphazero",
+  "version-string": "0.1.0",
+  "dependencies": [
+    "spdlog",
+    "nlohmann-json",
+    "json-schema-validator",
+    "asio",
+    "crow"
+  ],
+  "features": {
+    "test": {
+      "description": "Dependencies for building tests",
+      "dependencies": [
+        "cpputest"
+      ]
+    }
+  }
+}
