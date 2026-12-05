@@ -1,6 +1,10 @@
-from .pybind.engine_bind import Game  # pyright: ignore
-import numpy as np
 import logging
+
+import numpy as np
+
+from .pybind.engine_bind import Game  # pyright: ignore
+
+logger = logging.getLogger(__name__)
 
 
 def sample_action(action_probs, legal_actions):
@@ -31,17 +35,17 @@ def play_game(game: Game, mcts_policy_fn, human_plays_as=1) -> list[tuple]:
 
         if player == human_plays_as:
             game.render()
-            logging.info(f"Legal actions: {legal_actions}")
+            logger.info(f"Legal actions: {legal_actions}")
             try:
                 action = int(input("Enter your action: "))
-            except Exception:
+            except ValueError:
                 action = -10000
 
             while action not in legal_actions:
-                logging.warning("Invalid action, try again.")
+                logger.warning("Invalid action, try again.")
                 try:
                     action = int(input("Enter your action: "))
-                except Exception:
+                except ValueError:
                     action = -10000
             action_probs = {a: 1.0 if a == action else 0.0 for a in legal_actions}
         else:

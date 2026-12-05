@@ -1,15 +1,19 @@
 import argparse
+import http.client
 import json
+import logging
 import os
-from pathlib import Path
 import socket
 import subprocess
 import sys
-import time
 import tempfile
+import time
 import uuid
-import http.client
+from pathlib import Path
+
 from python.utils import PROJ_ROOT
+
+logger = logging.getLogger(__name__)
 
 
 class UnixSocketHTTPConnection(http.client.HTTPConnection):
@@ -46,8 +50,8 @@ def wait_for_server(socket_path, timeout=30):
                 res = make_unix_request(socket_path, "GET", "/health")
                 if res.get("status") == "healthy":
                     return True
-            except Exception:
-                pass
+            except (OSError, http.client.HTTPException, json.JSONDecodeError):
+                logger.debug("Inference server is not ready", exc_info=True)
         time.sleep(0.5)
     return False
 
@@ -94,7 +98,7 @@ def main():
     )
 
     results = []
-    print(f"Starting inference server: {' '.join(cmd)}")
+    logger.info(f"Starting inference server: {' '.join(cmd)}")
     kwargs = {}
     if not args.verbose:
         kwargs["stdout"] = subprocess.PIPE
@@ -103,7 +107,7 @@ def main():
     server_process = subprocess.Popen(cmd, **kwargs)
 
     try:
-        print(f"Waiting for inference server to start at {socket_path}...")
+        logger.info(f"Waiting for inference server to start at {socket_path}...")
         if not wait_for_server(socket_path):
             stdout_data, stderr_data = server_process.communicate()
             error_msg = "Inference server failed to start or become healthy.\n"
@@ -114,7 +118,7 @@ def main():
                     error_msg += f"Stderr:\n{stderr_data.decode('utf-8')}\n"
             raise RuntimeError(error_msg)
 
-        print("Server is ready. Starting evaluation...")
+        logger.info("Server is ready. Starting evaluation...")
 
         game_files = list(
             (PROJ_ROOT / "performance_evaluation" / "games" / "connect4").glob(
@@ -136,7 +140,7 @@ def main():
             response = make_unix_request(socket_path, "POST", "/predict", payload)
 
             if "policy" not in response:
-                print(f"Error for {file_path}: Invalid response {response}")
+                logger.info(f"Error for {file_path}: Invalid response {response}")
                 continue
 
             policy = response["policy"]
@@ -161,21 +165,21 @@ def main():
 
             if passed:
                 if args.verbose:
-                    print(
+                    logger.info(
                         f"\033[92m[PASS]\033[0m {category}/{test_name}: Expected {expected_moves}, Got {chosen_move}"
                     )
             else:
-                print(
+                logger.info(
                     f"\033[91m[FAIL]\033[0m {category}/{test_name}: Expected {expected_moves}, Got {chosen_move}"
                 )
 
     finally:
-        print("Cleaning up inference server...")
+        logger.info("Cleaning up inference server...")
         server_process.terminate()
         try:
             server_process.wait(timeout=5)
         except subprocess.TimeoutExpired:
-            print("Server didn't terminate gracefully, killing it...")
+            logger.info("Server didn't terminate gracefully, killing it...")
             server_process.kill()
             server_process.wait()
 
@@ -184,7 +188,7 @@ def main():
         results_path.parent.mkdir(parents=True, exist_ok=True)
         with open(results_path, "w") as f:
             json.dump(results, f, indent=2)
-        print(f"Evaluation complete. Results written to {results_path}")
+        logger.info(f"Evaluation complete. Results written to {results_path}")
 
         if results:
             passed_count = sum(1 for r in results if r["passed"])
@@ -198,7 +202,7 @@ def main():
             else:
                 color = "\033[91m"  # Red
 
-            print(
+            logger.info(
                 f"{color}Tests Passed: {passed_count}/{total_count} ({percentage:.2f}%)\033[0m"
             )
 
@@ -207,9 +211,10 @@ def main():
             if os.path.exists(socket_path):
                 os.remove(socket_path)
             os.rmdir(temp_dir)
-        except Exception as e:
-            print(f"Failed to cleanup temp dir: {e}")
+        except OSError:
+            logger.exception("Failed to clean up temporary directory")
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     main()

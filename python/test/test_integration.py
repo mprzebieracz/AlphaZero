@@ -1,12 +1,14 @@
-import pytest
-import subprocess
-import time
-import socket
 import json
-import requests
 import os
 import signal
+import socket
+import subprocess
+import time
 from pathlib import Path
+
+import pytest
+import requests
+
 from python.utils import BUILD_DIR
 
 SOCKET_PATH = str(Path("/tmp") / "alphazero_test.sock")
@@ -31,7 +33,7 @@ def inference_server():
             "--device",
             "cpu",
         ],
-        preexec_fn=os.setsid,
+        start_new_session=True,
     )
 
     for _ in range(50):
@@ -102,7 +104,7 @@ def game_server(inference_server):
         ["npm", "run", "start"],
         cwd="gameplay_server",
         env=env,
-        preexec_fn=os.setsid,
+        start_new_session=True,
     )
 
     for _ in range(50):

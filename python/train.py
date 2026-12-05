@@ -1,21 +1,21 @@
-from .checkpoint_manager import CheckpointManager
+import logging
+import sys
+from collections.abc import Callable
+from typing import Any
+
 import torch
 from torch import nn
 from torch.nn import functional as F
-from typing import Any, Callable, Type
-from torch.utils.data import TensorDataset, DataLoader
-
-
-from .network import AlphaZeroNetwork
-
-import sys
+from torch.utils.data import DataLoader, TensorDataset
 from tqdm import tqdm as base_tqdm
 from tqdm.notebook import tqdm as notebook_tqdm
 
-from .pybind.self_play_bind import self_play  # pyright: ignore
-import logging
+from .checkpoint_manager import CheckpointManager
+from .network import AlphaZeroNetwork
 from .pybind.engine_bind import Game, ReplayBuffer  # pyright: ignore
+from .pybind.self_play_bind import self_play  # pyright: ignore
 
+logger = logging.getLogger(__name__)
 
 tqdm = notebook_tqdm if "ipykernel" in sys.modules else base_tqdm
 
@@ -26,9 +26,10 @@ class AlphaZeroTrainer:
         model: nn.Module,
         replay_buffer: ReplayBuffer,
         optimizer: torch.optim.Optimizer,
-        device: torch.device = torch.device("cpu"),
+        device: torch.device | None = None,
         minibatch_size=4096,
     ):
+        device = torch.device("cpu") if device is None else device
         self.model = model
         self.replay_buffer = replay_buffer
         self.optimizer = optimizer
@@ -73,13 +74,12 @@ class AlphaZeroTrainer:
             # print(target_policies, target_values)
             if states.shape[0] < self.minibatch_size:
                 # Not enough data yet — skip training this step.
-                logging.info(
+                logger.info(
                     f"Not enough data to train yet ({states.shape[0]} < {self.minibatch_size}). Skipping training step."
                 )
                 return
 
-            debug_counter = 0
-            for s_batch, pi_batch, v_batch in dataloader:
+            for debug_counter, (s_batch, pi_batch, v_batch) in enumerate(dataloader):
                 assert s_batch.shape[0] != 0, (
                     f"s_batch shouldn't be empty, {debug_counter}"
                 )
@@ -98,19 +98,16 @@ class AlphaZeroTrainer:
                 loss /= accum_steps
                 loss.backward()
 
-                debug_counter += 1
-
             self.optimizer.step()
             self.optimizer.zero_grad()
 
-            if __debug__:
-                if step % 100 == 0:
-                    progress_bar.set_postfix(
-                        {
-                            "policy loss": f"{policy_loss.item():.4f}",  # pyright: ignore
-                            "value loss": f"{value_loss.item():.4f}",  # pyright: ignore
-                        }
-                    )
+            if __debug__ and step % 100 == 0:
+                progress_bar.set_postfix(
+                    {
+                        "policy loss": f"{policy_loss.item():.4f}",  # pyright: ignore
+                        "value loss": f"{value_loss.item():.4f}",  # pyright: ignore
+                    }
+                )
 
 
 def self_play_and_train_loop(
@@ -121,9 +118,9 @@ def self_play_and_train_loop(
     #     checkpoint_manager: Handles tracking, saving, and rotating network history. Must be initialized and populated before passing.
     # """
     checkpoint_manager: CheckpointManager,
-    network_type: Type[AlphaZeroNetwork],
+    network_type: type[AlphaZeroNetwork],
     network_device: torch.device,
-    game_type: Type[Game],
+    game_type: type[Game],
     trainer_factory: Callable[
         [nn.Module, torch.device, ReplayBuffer, int], AlphaZeroTrainer
     ],

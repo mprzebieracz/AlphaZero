@@ -1,12 +1,12 @@
 """HTTP Game Client for Connect-4 with Tkinter UI."""
 
-import tkinter as tk
-import json
 import argparse
+import json
+import logging
 import socket
 import sys
-import logging
-from typing import Optional, Dict, Any
+import tkinter as tk
+from typing import Any
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -50,8 +50,8 @@ class GameClient:
             )
 
     def _send_request(
-        self, method: str, path: str, data: Optional[Dict] = None
-    ) -> Dict[str, Any]:
+        self, method: str, path: str, data: dict | None = None
+    ) -> dict[str, Any]:
         """Send HTTP request to game server.
 
         Args:
@@ -89,7 +89,7 @@ class GameClient:
                 if not chunk:
                     raise RuntimeError("Connection closed while reading headers")
                 response += chunk
-        except socket.timeout:
+        except TimeoutError:
             raise RuntimeError("Timeout while reading response headers")
 
         # Parse headers to get Content-Length
@@ -119,7 +119,7 @@ class GameClient:
                 if not chunk:
                     raise RuntimeError("Connection closed while reading body")
                 body_bytes += chunk
-        except socket.timeout:
+        except TimeoutError:
             raise RuntimeError("Timeout while reading response body")
 
         body = body_bytes[:content_length].decode("utf-8")
@@ -132,11 +132,11 @@ class GameClient:
         except json.JSONDecodeError as e:
             raise RuntimeError(f"Invalid JSON in response: {e}")
 
-    def get_status(self) -> Dict[str, Any]:
+    def get_status(self) -> dict[str, Any]:
         """Get current game status."""
         return self._send_request("GET", "/game/status")
 
-    def make_move(self, column: int) -> Dict[str, Any]:
+    def make_move(self, column: int) -> dict[str, Any]:
         """Make a move.
 
         Args:
@@ -147,7 +147,7 @@ class GameClient:
         """
         return self._send_request("POST", "/game/move", {"column": column})
 
-    def reset_game(self) -> Dict[str, Any]:
+    def reset_game(self) -> dict[str, Any]:
         """Reset the game."""
         return self._send_request("GET", "/game/reset")
 
@@ -156,8 +156,8 @@ class GameClient:
         if self.sock is not None:
             try:
                 self.sock.close()
-            except Exception:
-                pass
+            except OSError:
+                logger.debug("Failed to close game socket", exc_info=True)
             self.sock = None
 
     def __del__(self):
@@ -222,7 +222,7 @@ class Connect4GUI:
 
         self.root.after(500, self._refresh_and_draw)
 
-    def _draw_status(self, message: str, color: str = None):
+    def _draw_status(self, message: str, color: str | None = None):
         """Draw status message on canvas."""
         if color is None:
             color = self.colors["text"]
@@ -275,7 +275,7 @@ class Connect4GUI:
 
                 self._draw_board()
         except Exception as e:
-            logger.error(f"Server error: {e}", exc_info=True)
+            logger.exception("Server error")
             self._draw_status(f"Server error: {e}", self.colors["error"])
         finally:
             self.waiting_for_server = False
@@ -301,7 +301,7 @@ class Connect4GUI:
                     f"Reset failed: {response.get('message')}", self.colors["error"]
                 )
         except Exception as e:
-            logger.error(f"Reset error: {e}", exc_info=True)
+            logger.exception("Reset error")
             self._draw_status(f"Reset error: {e}", self.colors["error"])
 
     def _refresh_and_draw(self):
@@ -324,7 +324,7 @@ class Connect4GUI:
                     f"Error: {response.get('message')}", self.colors["error"]
                 )
         except Exception as e:
-            logger.error(f"Connection error: {e}", exc_info=True)
+            logger.exception("Connection error")
             self._draw_status(f"Connection error: {e}", self.colors["error"])
             self.root.after(1000, self._refresh_and_draw)
             return

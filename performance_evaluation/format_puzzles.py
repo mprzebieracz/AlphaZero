@@ -1,8 +1,7 @@
-#!/usr/bin/env python3
-import json
 import glob
-import re
+import json
 import os
+import re
 
 
 def format_json_string(json_str):

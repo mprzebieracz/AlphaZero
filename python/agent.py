@@ -1,12 +1,14 @@
 import json
-import socket
 import logging
+import socket
 import threading
 import tkinter as tk
 from abc import ABC, abstractmethod
 
 import numpy as np
 from numpy import argmax
+
+logger = logging.getLogger(__name__)
 
 
 class Agent(ABC):
@@ -36,7 +38,7 @@ class UserAgent(Agent):
         self.selected_column = None
         self.move_ready.clear()
 
-        logging.info("Waiting for move: ")
+        logger.info("Waiting for move: ")
         self.move_ready.wait()
 
         assert self.selected_column is not None
@@ -73,8 +75,8 @@ class AlphaZeroAgent(Agent):
         if self.sock:
             try:
                 self.sock.close()
-            except Exception:
-                pass
+            except OSError:
+                logger.debug("Failed to close inference socket", exc_info=True)
 
         self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         try:
@@ -96,7 +98,8 @@ class AlphaZeroAgent(Agent):
             Policy array from the inference server
 
         Raises:
-            RuntimeError: If server returns error or response is malformed
+            RuntimeError: If the server returns an error or the response is malformed
+            TypeError: If the response or policy contains an invalid type
             BrokenPipeError: If connection is lost and retry fails
         """
         request_data = {
@@ -117,7 +120,7 @@ class AlphaZeroAgent(Agent):
         except (BrokenPipeError, ConnectionResetError, OSError) as e:
             if retry:
                 # Connection lost, try to reconnect once
-                logging.warning(
+                logger.warning(
                     f"Connection to inference server lost, reconnecting... ({e})"
                 )
                 self._reconnect()
@@ -177,7 +180,7 @@ class AlphaZeroAgent(Agent):
             raise RuntimeError(f"Invalid or malicious JSON in response: {e}")
 
         if not isinstance(response_data, dict):
-            raise RuntimeError("Response must be a JSON object")
+            raise TypeError("Response must be a JSON object")
 
         if response_data.get("status") == "error":
             raise RuntimeError(
@@ -190,7 +193,7 @@ class AlphaZeroAgent(Agent):
         if policy is None:
             raise RuntimeError("Missing policy in inference response")
         if not isinstance(policy, list):
-            raise RuntimeError("Policy must be a list")
+            raise TypeError("Policy must be a list")
 
         if len(policy) > 1000:
             raise RuntimeError("Policy too large (max 1000 elements)")
@@ -198,9 +201,7 @@ class AlphaZeroAgent(Agent):
         # Validate policy contains only numeric values (no nested structures)
         for i, p in enumerate(policy):
             if not isinstance(p, (int, float)) or isinstance(p, bool):
-                raise RuntimeError(
-                    f"Policy[{i}] must be numeric, got {type(p).__name__}"
-                )
+                raise TypeError(f"Policy[{i}] must be numeric, got {type(p).__name__}")
 
         return policy
 
@@ -209,8 +210,8 @@ class AlphaZeroAgent(Agent):
         if self.sock is not None:
             try:
                 self.sock.close()
-            except Exception:
-                pass
+            except OSError:
+                logger.debug("Failed to close inference socket", exc_info=True)
 
     def __del__(self):
         """Cleanup on deletion."""
@@ -227,5 +228,5 @@ class AlphaZeroAgent(Agent):
         """
         policy = self._send_inference_request(game_state)
         answer = int(argmax(np.array(policy)))
-        logging.info(f"AI chose move: {answer}")
+        logger.info(f"AI chose move: {answer}")
         return answer

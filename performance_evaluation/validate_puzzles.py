@@ -1,6 +1,10 @@
 import json
+import logging
 import sys
+
 from python.utils import PROJ_ROOT
+
+logger = logging.getLogger(__name__)
 
 
 def get_legal_moves(board):
@@ -226,21 +230,21 @@ def main():
     for file_path in files:
         ok, msg, actual = process_puzzle(file_path)
         if not ok:
-            print(f"FAIL: {file_path}")
-            print(f"  Reason: {msg}")
+            logger.info(f"FAIL: {file_path}")
+            logger.info(f"  Reason: {msg}")
 
             if args.auto_fix and actual is not None:
-                print(f"  Auto-fixing {file_path} to expected_moves={actual}")
+                logger.info(f"  Auto-fixing {file_path} to expected_moves={actual}")
                 with open(file_path, "r") as f:
                     data = json.load(f)
-                data["expected_moves"] = sorted(list(actual))
+                data["expected_moves"] = sorted(actual)
                 with open(file_path, "w") as f:
                     json.dump(data, f, indent=2)
                     f.write("\n")
             else:
                 all_ok = False
         else:
-            # print(f"PASS: {file_path}")
+            # logger.info(f"PASS: {file_path}")
             pass
 
     if not all_ok:
@@ -248,4 +252,5 @@ def main():
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     main()

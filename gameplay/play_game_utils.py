@@ -1,17 +1,23 @@
-import tkinter as tk
-import threading
+import logging
 import sys
+import threading
+import tkinter as tk
+
 import torch
-from python.utils import BUILD_DIR
 from agent import Agent
+
+from python.utils import BUILD_DIR
 
 sys.path.append(str(BUILD_DIR / "engine"))
 
-from engine_bind import Game, Connect4  # pyright: ignore # noqa: E402
+from engine_bind import Connect4, Game  # pyright: ignore
 
 CELL_SIZE = 80
 ROWS = 6
 COLS = 7
+
+
+logger = logging.getLogger(__name__)
 
 
 class Connect4GUI:
@@ -108,7 +114,7 @@ class Connect4GUI:
                 tags="board",
             )
 
-    def draw_status(self, message: str, color: str = None):
+    def draw_status(self, message: str, color: str | None = None):
         if color is None:
             color = self.colors["text"]
         if self.status_text_id is not None:
@@ -154,8 +160,8 @@ class Connect4GUI:
                 self.root.after(300, self.play_turn)
             else:
                 self.root.after(300, self.handle_game_end)
-        except Exception as e:
-            print(f"Move error: {e}")
+        except Exception:
+            logger.exception("Move error")
             self.draw_status("Error. Skipping turn.", self.colors["error"])
             self.root.after(1000, self.play_turn)
 

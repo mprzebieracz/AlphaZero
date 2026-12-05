@@ -1,10 +1,12 @@
-#!/usr/bin/env python3
-import json
 import glob
+import json
+import logging
 import os
 import sys
 
 from .format_puzzles import format_json_string
+
+logger = logging.getLogger(__name__)
 
 
 def main():
@@ -22,15 +24,16 @@ def main():
         expected_content = format_json_string(json_str) + "\n"
 
         if original_content != expected_content:
-            print(f"File {filepath} is not formatted correctly.")
+            logger.info(f"File {filepath} is not formatted correctly.")
             all_correct = False
 
     if not all_correct:
         sys.exit(1)
     else:
-        print("All files are correctly formatted.")
+        logger.info("All files are correctly formatted.")
         sys.exit(0)
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     main()

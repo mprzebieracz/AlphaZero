@@ -1,6 +1,8 @@
 from pathlib import Path
-from python.utils import PROJ_ROOT, BUILD_DIR
+
 import platformdirs
+
+from python.utils import BUILD_DIR, PROJ_ROOT
 
 
 def task_install_service_binary():

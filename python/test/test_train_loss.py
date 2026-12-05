@@ -1,7 +1,12 @@
+import logging
+
 import torch
 import torch.nn.functional as F
+
 from python.network import AlphaZeroNetwork
 from python.train import AlphaZeroTrainer
+
+logger = logging.getLogger(__name__)
 
 
 def test_train_loop_decreases_loss():
@@ -37,7 +42,6 @@ def test_train_loop_decreases_loss():
         model=model,
         replay_buffer=buffer,
         optimizer=optimizer,
-        device=device,
         minibatch_size=64,
     )
 
@@ -53,13 +57,13 @@ def test_train_loop_decreases_loss():
             return (policy_loss + value_loss).item()
 
     initial_loss = compute_loss()
-    print(f"Initial loss: {initial_loss}")
+    logger.info(f"Initial loss: {initial_loss}")
 
     # Now we call the ACTUAL trainer method to ensure its internal loop is correct
     trainer.train(batch_size=16, train_steps=10)
 
     final_loss = compute_loss()
-    print(f"Final loss: {final_loss}")
+    logger.info(f"Final loss: {final_loss}")
 
     assert final_loss < initial_loss, (
         f"Loss did not decrease after calling trainer.train(): started at {initial_loss}, ended at {final_loss}"

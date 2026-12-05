@@ -1,5 +1,6 @@
 import shutil
 from pathlib import Path
+
 from .network import AlphaZeroNetwork
 
 
@@ -52,7 +53,7 @@ class CheckpointManager:
 
     def get_latest_checkpoint_file(self):
         if self.checkpoint_count <= 0:
-            raise Exception("No checkpoints have been saved")
+            raise LookupError("No checkpoints have been saved")
 
         answer = Path(self.checkpoint_name_fmstr % 0)
         assert answer.exists()
@@ -60,7 +61,7 @@ class CheckpointManager:
 
     def get_latest_scripted_checkpoint_file(self):
         if self.checkpoint_count <= 0:
-            raise Exception("No checkpoints have been saved")
+            raise LookupError("No checkpoints have been saved")
 
         answer = Path(self.scripted_name_fmstr % 0)
         assert answer.exists()
