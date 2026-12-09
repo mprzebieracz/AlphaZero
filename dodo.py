@@ -1,6 +1,7 @@
 import shutil
-from python.utils import PROJ_ROOT, BUILD_DIR
-from doit_systemd import *  # noqa: F403
+
+from doit_systemd import *
+from python.utils import BUILD_DIR, PROJ_ROOT
 
 DOIT_CONFIG = {
     "verbosity": 2,

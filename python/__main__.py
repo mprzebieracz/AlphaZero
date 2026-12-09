@@ -1,16 +1,21 @@
+import argparse
+import logging
+import os
+
 import torch
-from .pybind.engine_bind import Connect4  # pyright: ignore
+
+from python.utils import PROJ_ROOT
+
 from .checkpoint_manager import CheckpointManager
 from .injectors import (
     get_network,
     get_trainer,
 )
 from .network import AlphaZeroNetwork
+from .pybind.engine_bind import Connect4  # pyright: ignore
 from .train import self_play_and_train_loop
-import argparse
-import os
-import logging
-from python.utils import PROJ_ROOT
+
+logger = logging.getLogger(__name__)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -96,22 +101,22 @@ if __name__ == "__main__":
 
     if args.initial_network:
         if os.path.isfile(args.initial_network):
-            logging.info(f"Initializing network from '{args.initial_network}'.")
+            logger.info(f"Initializing network from '{args.initial_network}'.")
             network = AlphaZeroNetwork.load_az_network(args.initial_network, device)
         else:
-            logging.warning(
+            logger.warning(
                 f"Initial network file '{args.initial_network}' not found. Initializing a fresh AlphaZero network."
             )
             network = get_network(Connect4)
     else:
-        logging.info(
+        logger.info(
             "No initial network provided. Initializing a fresh AlphaZero network."
         )
         network = get_network(Connect4)
 
     manager.add_checkpoint(network)
 
-    logging.info(
+    logger.info(
         f"Starting AlphaZero training loop: {args.loop_iterations} outer iterations, {args.games_in_each_iteration} games per iter."
     )
 

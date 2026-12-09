@@ -1,7 +1,6 @@
-from typing import Tuple
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
+from torch import nn
 
 
 class ResidualBlock(nn.Module):
@@ -68,7 +67,7 @@ class AlphaZeroNetwork(nn.Module):
         return policy, value
 
     @torch.jit.export
-    def infer(self, X: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+    def infer(self, X: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """
         Perform a forward pass and return policy and value.
         This method is exposed for TorchScript.

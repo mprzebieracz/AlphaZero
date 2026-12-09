@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+
 from python.utils import PROJ_ROOT
 
 base = PROJ_ROOT / "performance_evaluation" / "games" / "connect4"

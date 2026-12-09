@@ -1,6 +1,8 @@
 import subprocess
-import pytest
 from pathlib import Path
+
+import pytest
+
 from python.utils import BUILD_DIR
 
 
@@ -23,6 +25,7 @@ def test_inference_server_missing_network():
             "--socket",
             str(Path("/tmp") / "dummy.sock"),
         ],
+        check=False,
         capture_output=True,
         text=True,
     )
